@@ -515,43 +515,24 @@ export function drawFocusSummary(element, label, value, emptyMessage) {
   else element.querySelector(".focus-message").textContent = emptyMessage;
 }
 
-export function drawFocusMetrics(element, summary, actor, topActor, detailRows) {
-  const launches = Number(summary.launches);
-  const peakYear = actor
-    ? detailRows.reduce((peak, row) =>
-      !peak || Number(row.launches) > Number(peak.launches) ? row : peak, null)
-    : null;
-  const metrics = [
-    { label: "Lançamentos", value: fmtInt.format(launches), note: "no período selecionado" },
-    { label: "Sucesso GCAT", value: fmtPct(summary.success_rate), note: "indicador propulsivo" },
-    actor
-      ? {
-          label: "Ano de pico",
-          value: peakYear ? String(peakYear.year) : "—",
-          note: peakYear ? `${fmtInt.format(peakYear.launches)} lançamentos` : "sem lançamentos",
-        }
-      : {
-          label: "Ator líder",
-          value: topActor || "—",
-          note: topActor ? "mais lançamentos" : "sem registros",
-        },
-  ];
+export function drawFocusMetrics(element, actor, detailRows) {
   element.replaceChildren();
-  for (const metric of metrics) {
-    const card = document.createElement("div");
-    card.className = "focus-metric";
-    const label = document.createElement("p");
-    label.className = "focus-metric-label";
-    label.textContent = metric.label;
-    const value = document.createElement("strong");
-    value.className = "focus-metric-value";
-    value.textContent = metric.value;
-    const note = document.createElement("span");
-    note.className = "focus-metric-note";
-    note.textContent = metric.note;
-    card.append(label, value, note);
-    element.append(card);
-  }
+  if (!actor) return;
+
+  const peakYear = detailRows.reduce((peak, row) =>
+    !peak || Number(row.launches) > Number(peak.launches) ? row : peak, null);
+  const value = peakYear
+    ? `${peakYear.year} · ${fmtInt.format(peakYear.launches)} lançamentos`
+    : "— · sem lançamentos";
+  const highlight = document.createElement("p");
+  highlight.className = "focus-highlight";
+  const strong = document.createElement("strong");
+  strong.textContent = "Ano de pico:";
+  const highlightedValue = document.createElement("span");
+  highlightedValue.className = "focus-highlight-value";
+  highlightedValue.textContent = ` ${value}`;
+  highlight.append(strong, highlightedValue);
+  element.append(highlight);
 }
 
 export function drawDetailChart(element, noteElement, originsElement, rows, actor, origins, years) {

@@ -35,6 +35,15 @@ app.innerHTML = `
     </div>
   </header>
   <main>
+    <section class="dashboard-help">
+      <h2>Como usar</h2>
+      <ul>
+        <li><strong>Linha do tempo:</strong> arraste sobre a série para selecionar um período. Arraste novamente para ampliar o intervalo.</li>
+        <li><strong>Filtros coordenados:</strong> clique em um ator no ranking ou use o filtro de setor para restringir todas as visualizações.</li>
+        <li><strong>Comparação:</strong> selecione uma categoria na legenda para destacá-la e comparar seu comportamento com as demais.</li>
+        <li><strong>Leitura dos dados:</strong> use os tooltips para conferir valores exatos e passe o mouse sobre pontos e barras para comparar resultados.</li>
+      </ul>
+    </section>
     <div class="status-bar" aria-live="polite">
       <span id="filter-summary">Carregando os dados históricos…</span>
     </div>
@@ -42,9 +51,8 @@ app.innerHTML = `
       <article class="card card-timeline">
         <div class="card-heading timeline-heading">
           <div>
-            <p class="eyebrow">Panorama histórico</p>
-            <h2>O ritmo de lançamento muda com o tempo</h2>
-            <p class="card-description">Quem puxou cada era — e quando o volume de lançamentos acelerou?</p>
+            <h2>Panorama histórico</h2>
+            <p class="card-description">Clique, segure e arraste as bordas da caixa de seleção para escolher o período desejado para análise. Além disso, é possível movê-la ao arrastar (somente quando ela for menor que o tamanho do painel).</p>
           </div>
           <div class="color-switch timeline-color-switch" role="group" aria-label="Colorir linha do tempo por">
             <button type="button" data-color-by="actor" aria-pressed="true">Quem lança</button>
@@ -56,7 +64,6 @@ app.innerHTML = `
         <p class="chart-note">Arraste na série para filtrar os anos. Clique na legenda para selecionar um ator ou setor e coordenar as views. O eixo Y começa em zero.</p>
       </article>
       <article class="card card-detail">
-        <p class="eyebrow">Leitura em foco</p>
         <h2>Ator e setor, em detalhe</h2>
         <div class="detail-focus-columns">
           <section class="detail-focus" id="actor-focus" aria-label="Ator em foco"></section>
@@ -71,16 +78,13 @@ app.innerHTML = `
         <div class="origin-list" id="actor-origins"></div>
       </article>
       <article class="card card-outcomes">
-        <p class="eyebrow">Resultados por ano</p>
         <h2>Como os resultados dos lançamentos mudaram?</h2>
-        <p class="card-description">Os lançamentos são agrupados em blocos de três anos. O painel superior compara sucessos e não sucessos; o inferior mostra a distribuição relativa das categorias de não sucesso.</p>
+        <p class="card-description">Os lançamentos são agrupados em blocos de três anos. O painel superior compara sucessos e não sucessos; o inferior mostra a distribuição relativa das categorias de não sucesso. Cada barra do painel inferior soma 100% dos não sucessos do bloco.</p>
         <div class="chart" id="outcomes-chart"><div class="loading-state">Consultando os resultados por ano…</div></div>
-        <p class="chart-note">No painel inferior, cada barra soma 100% dos não sucessos do bloco. O tooltip também informa a proporção de cada categoria sobre todos os lançamentos.</p>
       </article>
       <article class="card card-ranking">
         <div class="ranking-heading">
           <div>
-            <p class="eyebrow">Comparação</p>
             <h2>Filtros</h2>
           </div>
           <button class="button ranking-clear-button" id="clear-filters" type="button">Limpar filtros</button>
@@ -110,7 +114,6 @@ app.innerHTML = `
       <article class="card card-map">
         <div class="card-heading">
           <div>
-            <p class="eyebrow">Geografia</p>
             <h2>De onde partem os lançamentos?</h2>
             <p class="card-description map-context">O tamanho dos círculos representa o volume de lançamentos por base.</p>
           </div>
@@ -163,7 +166,7 @@ let currentData;
 let refreshId = 0;
 
 function updateFilterStatus(state) {
-  const parts = [`${state.years[0]}–${state.years[1]}`];
+  const parts = [`Período selecionado: ${state.years[0]}–${state.years[1]}`];
   if (state.sector) parts.push(`setor ${state.sector}`);
   if (state.actor) parts.push(`${state.actor} selecionado`);
   elements.status.innerHTML = "";
@@ -194,9 +197,7 @@ function redraw(state) {
   elements.detailPeriod.textContent = `Intervalo selecionado: ${state.years[0]}–${state.years[1]}`;
   drawFocusMetrics(
     elements.focusMetrics,
-    currentData.focusSummary,
     state.actor,
-    currentData.ranking.length ? currentData.ranking[0].actor : null,
     currentData.detail,
   );
   drawDetailChart(
