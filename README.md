@@ -40,6 +40,10 @@ TSV/CSV localmente. Não há backend nem API em runtime.
   dentro do setor continua disponível no ranking e no painel de detalhe.
 - Todos os atores aparecem no ranking e podem ser selecionados com um clique.
   Ordene a lista por volume ou taxa de sucesso.
+- **Lançamentos × objetos em órbita** cruza o total mundial de lançamentos
+  (GCAT) com os objetos colocados em órbita por ano (Our World in Data),
+  evidenciando o efeito das megaconstelações. É a única vista independente dos
+  filtros de ator e setor; a faixa cinza marca o período selecionado.
 - Abra **Sobre os dados** para fontes, definições e limitações.
 
 ## Estrutura
@@ -61,7 +65,7 @@ docs/                      # Decisões visuais e notas sobre os dados
 
 - [Decisões de design](docs/DECISOES.md)
 - [Dados, preparação e limitações](docs/DADOS.md)
-- [Plano do trabalho de referência](../trab2_vis/PLANO.md)
+- [Plano do trabalho](PLANO.md)
 
 ## Tecnologias e fontes
 

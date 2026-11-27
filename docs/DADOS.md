@@ -48,5 +48,7 @@ cabeçalho e são lidos como texto antes da conversão explícita dos tipos.
 - Sucesso é propulsivo: significa que o veículo chegou à órbita, não que a
   carga cumpriu a missão.
 - O OWID conta objetos e não lançamentos; uma única missão pode liberar vários
-  objetos. Essa série está incluída como referência de dados, mas não é
-  misturada à contagem de lançamentos deste dashboard.
+  objetos. A vista "Lançamentos × objetos em órbita" cruza as duas séries ano
+  a ano (total mundial do GCAT contra a série "World" do OWID) para mostrar
+  essa diferença, mas as duas contagens nunca são somadas ou misturadas em um
+  mesmo total.

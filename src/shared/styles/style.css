@@ -176,6 +176,7 @@ main {
   overflow-y: auto;
 }
 .card-map { grid-column: 1 / span 9; grid-row: 3; }
+.card-objects { grid-column: 1 / span 9; grid-row: 4; }
 .card-detail { grid-column: 6 / span 4; grid-row: 2; }
 .detail-focus-columns {
   display: grid;
@@ -440,7 +441,7 @@ dialog p, dialog li { color: var(--color-text-muted); font-size: 12px; line-heig
   .header-inner { flex-direction: column; }
   .header-actions { width: 100%; justify-content: space-between; padding-top: 0; }
   .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
-  .card-timeline, .card-outcomes, .card-ranking, .card-map, .card-detail {
+  .card-timeline, .card-outcomes, .card-ranking, .card-map, .card-detail, .card-objects {
     grid-column: 1;
     grid-row: auto;
   }
@@ -453,6 +454,7 @@ dialog p, dialog li { color: var(--color-text-muted); font-size: 12px; line-heig
   }
   .card-detail { grid-row: 4; }
   .card-map { grid-row: 5; }
+  .card-objects { grid-row: 6; }
   .map-wrap svg { height: 250px; }
 }
 @media (max-width: 560px) {

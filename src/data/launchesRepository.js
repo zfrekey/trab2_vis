@@ -198,6 +198,23 @@ export async function getActorDetail([start, end], actor, sector) {
   `, [start, end, actor, sector, sector]);
 }
 
+// Cruza o total mundial de lançamentos (GCAT) com o total de objetos postos
+// em órbita por ano (OWID). É a única consulta que ignora ator e setor: a
+// série "World" do OWID não tem essa granularidade, e o objetivo é mostrar um
+// fato estrutural (quantos objetos saem por lançamento), não recortar por
+// quem lança. Resolve o item "Desejável" do plano que ficava pendente: os
+// dados do OWID eram carregados, mas nenhuma vista os usava.
+export async function getGlobalTrend() {
+  await initLaunchData();
+  return query(`
+    SELECT l.year, l.launches, w.objects
+    FROM (SELECT year, count(*) AS launches FROM launches GROUP BY year) l
+    LEFT JOIN (SELECT year, objects FROM owid_objects WHERE entity = 'World') w
+      ON w.year = l.year
+    ORDER BY l.year;
+  `);
+}
+
 export async function getActorOrigins([start, end], actor, sector) {
   await initLaunchData();
   if (!actor) return [];

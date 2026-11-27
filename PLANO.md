@@ -81,7 +81,7 @@ Documento técnico: o que o professor pede, o escopo que definimos e como implem
 - Mapa das bases (pontos, área ∝ nº de lançamentos) com clique para filtrar
 - Painel de detalhe com sparklines do ator selecionado
 - Curva de aprendizado também por foguete (Falcon 9 × Soyuz × Longa Marcha)
-- Cruzamento com OWID: nº de objetos em órbita × nº de lançamentos (mostra o efeito das megaconstelações)
+- ~~Cruzamento com OWID: nº de objetos em órbita × nº de lançamentos (mostra o efeito das megaconstelações)~~ feito: vista "Lançamentos × objetos em órbita"
 
 **Fora de escopo**
 - Lançamentos suborbitais e testes de mísseis (o GCAT tem, nós filtramos)

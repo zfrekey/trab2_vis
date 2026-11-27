@@ -3,6 +3,7 @@ import {
   getActorDetail,
   getActorOrigins,
   getFocusSummary,
+  getGlobalTrend,
   getOutcomeComposition,
   getRanking,
   getSites,
@@ -15,6 +16,7 @@ import {
   drawFocusMetrics,
   drawFocusSummary,
   drawMap,
+  drawObjectsVsLaunches,
   drawOutcomeComposition,
   drawRanking,
   drawTimeline,
@@ -121,6 +123,16 @@ app.innerHTML = `
         </div>
         <div class="chart map-wrap" id="map-chart"><div class="loading-state">Localizando bases…</div></div>
       </article>
+      <article class="card card-objects">
+        <div class="card-heading">
+          <div>
+            <h2>Lançamentos × objetos em órbita</h2>
+            <p class="card-description">Um lançamento pode levar vários objetos. Comparar as duas séries evidencia o efeito das megaconstelações a partir de 2019.</p>
+          </div>
+        </div>
+        <div class="chart" id="objects-chart"><div class="loading-state">Cruzando GCAT e Our World in Data…</div></div>
+        <p class="chart-note">Série histórica completa, independente dos filtros de ator e setor; a faixa cinza marca o período selecionado na linha do tempo.</p>
+      </article>
     </section>
   </main>
   <dialog id="about-dialog" aria-labelledby="about-title">
@@ -150,6 +162,7 @@ const elements = {
   outcomes: document.querySelector("#outcomes-chart"),
   ranking: document.querySelector("#ranking-list"),
   map: document.querySelector("#map-chart"),
+  objects: document.querySelector("#objects-chart"),
   actorFocus: document.querySelector("#actor-focus"),
   sectorFocus: document.querySelector("#sector-focus"),
   detailPeriod: document.querySelector("#detail-period"),
@@ -163,6 +176,7 @@ const elements = {
 };
 let world;
 let currentData;
+let globalTrend;
 let refreshId = 0;
 
 function updateFilterStatus(state) {
@@ -181,6 +195,7 @@ function updateFilterStatus(state) {
 
 function redraw(state) {
   if (!currentData || !world) return;
+  if (globalTrend) drawObjectsVsLaunches(elements.objects, globalTrend, state.years);
   drawTimeline(
     elements.timeline,
     currentData.timeline,
@@ -288,10 +303,12 @@ window.addEventListener("resize", () => redraw(getState()));
 
 async function start() {
   try {
-    const [summary, mapResponse] = await Promise.all([
+    const [summary, mapResponse, trend] = await Promise.all([
       getSummary(),
       fetch(`${import.meta.env.BASE_URL}data/world-atlas-50m.json`),
+      getGlobalTrend(),
     ]);
+    globalTrend = trend;
     if (!mapResponse.ok) throw new Error(`Falha ao carregar o mapa: HTTP ${mapResponse.status}`);
     world = await mapResponse.json();
     const lastYear = Number(summary.last_year);

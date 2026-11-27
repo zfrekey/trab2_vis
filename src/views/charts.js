@@ -466,6 +466,98 @@ export function drawMap(element, sites, world, state) {
     `Bases${focus} entre ${state.years[0]} e ${state.years[1]}; o tamanho representa o volume de lançamentos.`;
 }
 
+export function drawObjectsVsLaunches(element, rows, years) {
+  const data = rows.filter((row) => row.objects != null);
+  if (!data.length) {
+    element.innerHTML = '<p class="empty-state">Sem dados do OWID para este período.</p>';
+    return;
+  }
+  const { width, height } = chartSize(element, 230);
+  const margin = { top: 24, right: 16, bottom: 24, left: 56 };
+  const innerWidth = width - margin.left - margin.right;
+  const panelGap = 20;
+  const xAxisSpace = 20;
+  const panelHeight = (height - margin.top - margin.bottom - panelGap - xAxisSpace) / 2;
+
+  // Eixo de anos fixo (1957-2026), igual à linha do tempo: esta vista não
+  // segue os filtros de ator e setor, porque compara o total mundial de
+  // lançamentos (GCAT) com a série "World" do OWID, que não tem essa
+  // granularidade. A faixa cinza abaixo mostra o período em destaque, para
+  // ancorar a vista ao resto do painel coordenado sem refazer a consulta.
+  const x = d3.scaleLinear().domain([1957, 2026]).range([0, innerWidth]);
+  const launchesMax = d3.max(data, (row) => Number(row.launches)) || 1;
+  const objectsMax = d3.max(data, (row) => Number(row.objects)) || 1;
+  const launchesY = d3.scaleLinear().domain([0, launchesMax]).nice().range([panelHeight, 0]);
+  const objectsY = d3.scaleLinear().domain([0, objectsMax]).nice().range([panelHeight, 0]);
+
+  const svg = svgRoot(
+    element,
+    width,
+    height,
+    "Dois painéis empilhados comparam, ano a ano, o número de lançamentos orbitais do GCAT e o número de objetos colocados em órbita no mundo segundo a Our World in Data. A área sombreada marca o período selecionado na linha do tempo.",
+  );
+  const launchesPanel = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+  const objectsTop = margin.top + panelHeight + xAxisSpace + panelGap;
+  const objectsPanel = svg.append("g").attr("transform", `translate(${margin.left},${objectsTop})`);
+
+  const [selStart, selEnd] = years;
+  const bandX = Math.max(0, x(selStart));
+  const bandWidth = Math.max(0, x(Math.min(2026, selEnd)) - bandX);
+  for (const panel of [launchesPanel, objectsPanel]) {
+    panel.append("rect")
+      .attr("x", bandX).attr("width", bandWidth)
+      .attr("y", 0).attr("height", panelHeight)
+      .attr("fill", COLORS.muted).attr("fill-opacity", 0.08);
+  }
+
+  const addAxis = (panel, scale) => {
+    panel.append("g").attr("class", "grid-axis")
+      .call(d3.axisLeft(scale).ticks(3).tickSize(-innerWidth).tickFormat(() => ""));
+    panel.append("g").attr("class", "axis")
+      .call(d3.axisLeft(scale).ticks(3).tickFormat(d3.format("~s")));
+  };
+  addAxis(launchesPanel, launchesY);
+  addAxis(objectsPanel, objectsY);
+  launchesPanel.append("text").attr("class", "chart-panel-title").attr("x", 0).attr("y", -9)
+    .text("Lançamentos orbitais por ano (GCAT, todos os atores)");
+  objectsPanel.append("text").attr("class", "chart-panel-title").attr("x", 0).attr("y", -9)
+    .text("Objetos lançados em órbita por ano, no mundo (OWID)");
+
+  const xAxis = d3.axisBottom(x).ticks(Math.min(8, Math.floor(innerWidth / 75))).tickFormat(d3.format("d"));
+  launchesPanel.append("g").attr("class", "axis").attr("transform", `translate(0,${panelHeight})`).call(xAxis);
+  objectsPanel.append("g").attr("class", "axis").attr("transform", `translate(0,${panelHeight})`).call(xAxis);
+
+  const lineFor = (yScale, key) => d3.line()
+    .x((row) => x(Number(row.year)))
+    .y((row) => yScale(Number(row[key])));
+  launchesPanel.append("path").datum(data).attr("fill", "none")
+    .attr("stroke", COLORS.accent).attr("stroke-width", 2)
+    .attr("d", lineFor(launchesY, "launches"));
+  objectsPanel.append("path").datum(data).attr("fill", "none")
+    .attr("stroke", COLORS.highlight).attr("stroke-width", 2)
+    .attr("d", lineFor(objectsY, "objects"));
+
+  // O hover informa a razão objetos/lançamento: é o número que explica a
+  // comparação entre os dois painéis (rideshare e megaconstelações elevam a
+  // razão sem precisar de um eixo duplo, que distorceria a leitura das escalas).
+  const tooltipText = (row) => {
+    const ratio = Number(row.launches) ? Number(row.objects) / Number(row.launches) : 0;
+    return `${row.year} · ${fmtInt.format(row.launches)} lançamentos · ${fmtInt.format(row.objects)} objetos · ${ratio.toFixed(1)} objetos por lançamento`;
+  };
+  const addDots = (panel, yScale, key) => {
+    panel.append("g").selectAll("circle").data(data).join("circle")
+      .attr("cx", (row) => x(Number(row.year)))
+      .attr("cy", (row) => yScale(Number(row[key])))
+      .attr("r", 2.4)
+      .attr("fill", key === "launches" ? COLORS.accent : COLORS.highlight)
+      .on("pointermove", (event, row) => tooltip(element, event, tooltipText(row)))
+      .on("pointerleave", () => hideTooltip(element))
+      .append("title").text((row) => tooltipText(row));
+  };
+  addDots(launchesPanel, launchesY, "launches");
+  addDots(objectsPanel, objectsY, "objects");
+}
+
 function drawTrendChart(element, rows, label, color, selectedYears) {
   if (!rows.length) {
     element.textContent = "Nenhum lançamento neste intervalo.";
