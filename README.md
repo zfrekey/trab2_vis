@@ -1,4 +1,4 @@
-# Órbita — uma história em lançamentos
+# Órbita: uma história em lançamentos
 
 Dashboard interativo de visual analytics sobre lançamentos espaciais orbitais,
 de 1957 até o snapshot de outubro de 2026. A interface explora a transição da
@@ -70,6 +70,6 @@ docs/                      # Decisões visuais e notas sobre os dados
 ## Tecnologias e fontes
 
 - D3.js 7 e DuckDB-Wasm para visualização, consulta e agregação no cliente.
-- [GCAT — Jonathan McDowell](https://planet4589.org/space/gcat/)
-- [Our World in Data — objetos lançados ao espaço](https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space)
+- [GCAT (Jonathan McDowell)](https://planet4589.org/space/gcat/)
+- [Our World in Data (objetos lançados ao espaço)](https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space)
 - [world-atlas](https://github.com/topojson/world-atlas)

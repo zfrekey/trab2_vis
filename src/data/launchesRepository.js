@@ -106,7 +106,7 @@ export function initLaunchData() {
                  ELSE 'falha'
                END AS outcome,
                -- Fração de sucesso: 1 no sucesso, 0 na falha e a fração do GCAT no parcial.
-               -- -- Explosão na plataforma, aborto e incerto ficam fora (NULL).
+               -- Explosão na plataforma, aborto e incerto ficam fora (NULL).
                CASE
                  WHEN r.result_letter NOT IN ('S', 'F') THEN NULL
                  WHEN r.result_pct IS NOT NULL THEN r.result_pct / 100.0

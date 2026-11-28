@@ -156,14 +156,14 @@ app.innerHTML = `
     </ul>
     <h3>Fontes</h3>
     <ul>
-      <li><a href="https://planet4589.org/space/gcat/" target="_blank" rel="noreferrer">GCAT — Jonathan McDowell</a>: lançamentos, operadores e bases. Snapshot de 17/10/2026.</li>
+      <li><a href="https://planet4589.org/space/gcat/" target="_blank" rel="noreferrer">GCAT (Jonathan McDowell)</a>: lançamentos, operadores e bases. Snapshot de 17/10/2026.</li>
       <li><a href="https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space" target="_blank" rel="noreferrer">Our World in Data</a>: objetos lançados por país e ano.</li>
       <li><a href="https://github.com/topojson/world-atlas" target="_blank" rel="noreferrer">world-atlas</a>: geometria geográfica.</li>
     </ul>
     <h3>Como interpretar</h3>
     <p>Atores são agrupados pelo país do operador; URSS e Rússia formam uma linhagem, e países europeus são agregados em “Europa”. O gráfico de resultados apresenta a composição percentual das categorias registradas pelo GCAT em cada ano e segue os filtros de período, ator e setor. No GCAT, sucesso é propulsivo: indica que o foguete chegou à órbita, não necessariamente que a carga cumpriu sua missão.</p>
     <h3>Limitações</h3>
-    <p>O GCAT é mantido por uma pessoa e suas classificações podem mudar. “País” pode significar operador, base ou cliente; aqui usamos o operador nos gráficos e mostramos a localização física no mapa. A categoria comercial segue a classificação do GCAT e pode incluir empresas estatais. O OWID conta objetos, não lançamentos — uma missão pode colocar muitos satélites em órbita.</p>
+    <p>O GCAT é mantido por uma pessoa e suas classificações podem mudar. “País” pode significar operador, base ou cliente; aqui usamos o operador nos gráficos e mostramos a localização física no mapa. A categoria comercial segue a classificação do GCAT e pode incluir empresas estatais. O OWID conta objetos, não lançamentos: uma missão pode colocar muitos satélites em órbita.</p>
   </dialog>
 `;
 
