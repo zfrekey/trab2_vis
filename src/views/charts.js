@@ -1,3 +1,5 @@
+// Todas as views em D3. Cada função desenha um gráfico com os dados que já vieram
+// do DuckDB e com o estado atual. Nenhuma delas faz consulta.
 import * as d3 from "d3";
 import { feature } from "topojson-client";
 import { MILESTONES } from "../data/milestones.js";
@@ -13,14 +15,17 @@ import {
   SECTOR_ORDER,
 } from "../shared/styles/palette.js";
 
+// Formatos de número e porcentagem em português.
 const fmtInt = new Intl.NumberFormat("pt-BR");
 const fmtPct = (value) =>
   value == null ? "—" : `${(Number(value) * 100).toFixed(1).replace(".", ",")}%`;
 
+// A largura do gráfico é a do cartão (mínimo 300). A altura é fixa.
 function chartSize(element, height) {
   return { width: Math.max(300, element.clientWidth), height };
 }
 
+// Cria o SVG com viewBox, para o gráfico escalar, e com um texto para leitores de tela.
 function svgRoot(element, width, height, label) {
   return d3.select(element).html("")
     .append("svg")
@@ -29,6 +34,7 @@ function svgRoot(element, width, height, label) {
     .attr("aria-label", label);
 }
 
+// Tooltip simples que segue o mouse e não sai da tela.
 function tooltip(element, event, content) {
   const tip = d3.select(document.body)
     .selectAll(".tooltip").data([null]).join("div")
@@ -43,17 +49,22 @@ function hideTooltip(element) {
   d3.select(document.body).selectAll(".tooltip").remove();
 }
 
+// Linha do tempo: uma linha por ator (ou setor) com os lançamentos de cada ano.
+// X = ano e Y = quantidade (começa em zero). O brush filtra os anos de todas as
+// outras views.
 export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
   const { width, height } = chartSize(element, 270);
   const margin = { top: 34, right: 16, bottom: 38, left: 66 };
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
+  // Quais linhas desenhar: setores ou atores. Com filtro de setor, só os atores que aparecem.
   const categories = state.colorBy === "sector"
     ? SECTOR_ORDER
     : state.sector
       ? ACTOR_ORDER.filter((actor) => rows.some((row) => row.category === actor))
       : ACTOR_ORDER;
   const colors = state.colorBy === "sector" ? SECTOR_COLORS : ACTOR_COLORS;
+  // Uma linha por ano, com 0 nas categorias sem lançamento.
   const years = d3.range(1957, 2027).map((year) => {
     const row = { year };
     for (const category of categories) row[category] = 0;
@@ -63,12 +74,15 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
     if (years[row.year - 1957]) years[row.year - 1957][row.category] = Number(row.launches);
   }
 
+  // Escalas. O X sempre cobre o período todo, para o brush não mudar de referência.
   const x = d3.scaleLinear().domain([1957, 2026]).range([0, innerWidth]);
   const maxLaunches = d3.max(years, (row) => d3.max(categories, (category) => row[category])) || 1;
+  // Arredonda o máximo do eixo Y para o eixo terminar em um número redondo.
   const yTickStep = Math.max(1, d3.tickStep(0, maxLaunches, 5));
   const yMaximum = Math.max(yTickStep, Math.ceil(maxLaunches / yTickStep) * yTickStep);
   const y = d3.scaleLinear().domain([0, yMaximum]).range([innerHeight, 0]);
   const selectedCategory = state.colorBy === "sector" ? state.sector : state.actor;
+  // A linha selecionada vai por último, para ficar por cima das outras.
   const lineCategories = selectedCategory && categories.includes(selectedCategory)
     ? [...categories.filter((category) => category !== selectedCategory), selectedCategory]
     : categories;
@@ -80,6 +94,7 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
   );
   const plot = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
+  // Grade e eixos.
   const yTicks = d3.range(0, yMaximum + yTickStep / 2, yTickStep);
   const numberFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
   plot.append("g").attr("class", "grid-axis")
@@ -97,9 +112,13 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
     .attr("text-anchor", "middle")
     .text("Número de lançamentos");
 
+  // Segmentos retos, de propósito: uma curva suave sugeriria valores entre os anos
+  // que não existem nos dados.
   const line = d3.line()
     .x((point) => x(point.year))
     .y((point) => y(point[point.category]));
+  // Uma linha por categoria. A selecionada fica grossa e as outras ficam mais claras.
+  // Clicar na linha seleciona.
   plot.append("g").selectAll("path")
     .data(lineCategories, (category) => category)
     .join("path")
@@ -121,6 +140,8 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
       else onSector(category);
     });
 
+  // Marcos históricos (Sputnik, Gagarin etc.) em linhas tracejadas, para ligar
+  // picos e quedas a fatos reais.
   const annotationRows = [-Infinity, -Infinity];
   const annotations = MILESTONES.map((event) => {
     const xpos = x(event.year);
@@ -148,6 +169,9 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
       .text(annotation.text);
   }
 
+  // Brush: arrastar escolhe o período e, ao soltar, avisa o estado (onBrush).
+  // Clicar fora volta ao período todo. O sourceEvent evita reagir ao brush.move
+  // que fazemos por código.
   const brush = d3.brushX()
     .extent([[0, 0], [innerWidth, innerHeight]])
     .on("end", (event) => {
@@ -157,6 +181,7 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
       onBrush([Math.max(1957, selectedYears[0]), Math.min(2026, selectedYears[1])]);
     });
   const brushLayer = plot.append("g").attr("class", "brush").call(brush);
+  // Coloca o brush no período atual (por exemplo, depois de "Limpar filtros").
   const selection = state.years.map((year) => x(year));
   brushLayer.call(brush.move, selection);
   brushLayer.selectAll(".selection")
@@ -164,6 +189,7 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
     .attr("stroke", COLORS.muted).attr("stroke-opacity", 0.65).attr("stroke-width", 1);
   brushLayer.selectAll(".handle").attr("fill", COLORS.muted).attr("fill-opacity", 0.72);
 
+  // Legenda em botões: clicar seleciona o ator ou setor, igual a clicar na linha.
   const legend = d3.select(element.parentElement).select(".timeline-legend");
   legend.html("");
   legend.selectAll("li").data(categories).join("li").append("button")
@@ -185,7 +211,10 @@ export function drawTimeline(element, rows, state, onBrush, onActor, onSector) {
     });
 }
 
+// Ranking de atores: o comprimento da barra mostra o volume e o texto, a taxa de
+// sucesso. Clicar numa linha seleciona o ator.
 export function drawRanking(element, rows, state, onActor) {
+  // Ordena por volume ou por taxa de sucesso, conforme o seletor.
   const sortBy = element.closest(".card").querySelector("#ranking-sort").value;
   const filtered = [...rows].sort((a, b) => sortBy === "success"
       ? Number(b.success_rate ?? -1) - Number(a.success_rate ?? -1)
@@ -217,12 +246,17 @@ export function drawRanking(element, rows, state, onActor) {
     });
 }
 
+// Resultados dos lançamentos em blocos de 3 anos, em dois painéis: em cima,
+// sucesso x não sucesso; embaixo, como os não sucessos se dividem. Usamos
+// porcentagem para comparar períodos com volumes bem diferentes; os números
+// absolutos ficam no tooltip.
 export function drawOutcomeComposition(element, rows, state) {
   const { width, height } = chartSize(element, 460);
   const margin = { top: 22, right: 12, bottom: 38, left: 54 };
   const innerWidth = width - margin.left - margin.right;
   const [startYear, endYear] = state.years;
   const otherOutcomes = OUTCOME_ORDER.filter((outcome) => outcome !== "sucesso");
+  // Blocos de 3 anos dentro do período escolhido.
   const binCount = Math.ceil((endYear - startYear + 1) / 3);
   const bins = Array.from({ length: binCount }, (_, index) => {
     const firstYear = startYear + index * 3;
@@ -234,12 +268,15 @@ export function drawOutcomeComposition(element, rows, state) {
       counts: Object.fromEntries(OUTCOME_ORDER.map((outcome) => [outcome, 0])),
     };
   });
+  // Soma os lançamentos de cada ano no bloco certo.
   for (const row of rows) {
     const bin = bins[Math.floor((Number(row.year) - startYear) / 3)];
     if (bin && Object.hasOwn(bin.counts, row.outcome)) {
       bin.counts[row.outcome] += Number(row.launches);
     }
   }
+  // Totais e proporções de cada bloco. Os não sucessos são proporção dos não
+  // sucessos (painel de baixo).
   for (const bin of bins) {
     bin.total = d3.sum(OUTCOME_ORDER, (outcome) => bin.counts[outcome]);
     bin.otherTotal = d3.sum(otherOutcomes, (outcome) => bin.counts[outcome]);
@@ -250,11 +287,14 @@ export function drawOutcomeComposition(element, rows, state) {
   }
 
   const binLabels = bins.map((bin) => bin.label);
+  // Uma coluna por bloco.
   const x = d3.scaleBand().domain(binLabels).range([0, innerWidth]).padding(0.18);
+  // Quando há muitos blocos, mostra só alguns rótulos no eixo X.
   const tickStep = Math.max(1, Math.ceil(bins.length / Math.max(2, Math.floor(innerWidth / 62))));
   const xTickValues = bins
     .filter((_bin, index) => index % tickStep === 0 || index === bins.length - 1)
     .map((bin) => bin.label);
+  // Legenda dos não sucessos, quebrando em mais linhas se faltar largura.
   const legendItems = otherOutcomes.map((outcome) => ({
     outcome,
     label: OUTCOME_LABELS[outcome],
@@ -275,6 +315,7 @@ export function drawOutcomeComposition(element, rows, state) {
   const panelGap = 22;
   const xAxisSpace = 26;
   const successLegendSpace = 22;
+  // Divide a altura entre os dois painéis.
   const panelHeight = (
     height - margin.top - margin.bottom - panelGap - 2 * xAxisSpace
       - successLegendSpace - lowerLegendSpace
@@ -283,6 +324,7 @@ export function drawOutcomeComposition(element, rows, state) {
   const otherY = d3.scaleLinear().domain([0, 1]).range([panelHeight, 0]);
   const successTicks = [0, 0.25, 0.5, 0.75, 1];
   const otherTicks = d3.range(0, 6).map((tick) => tick / 5);
+  // Descrição dos filtros, para leitores de tela.
   const filters = [
     state.actor && `ator ${state.actor}`,
     state.sector && `setor ${state.sector}`,
@@ -316,6 +358,7 @@ export function drawOutcomeComposition(element, rows, state) {
     .attr("x", 0).attr("y", -8)
     .text("Composição dos não sucessos (% dos não sucessos)");
 
+  // Painel de cima: coluna cinza (todos os lançamentos) com a parte de sucesso por cima.
   const successMarks = successPanel.selectAll(".success-bin")
     .data(bins.filter((bin) => bin.total > 0))
     .join("g")
@@ -364,6 +407,7 @@ export function drawOutcomeComposition(element, rows, state) {
     .attr("x", 14).attr("y", 1)
     .text((item) => item.label);
 
+  // Painel de baixo: barras empilhadas com a proporção de cada tipo de não sucesso.
   const stackedOthers = d3.stack().keys(otherOutcomes)(bins);
   otherPanel.selectAll("g.outcome-series")
     .data(stackedOthers, (series) => series.key)
@@ -413,6 +457,7 @@ export function drawOutcomeComposition(element, rows, state) {
     .attr("x", 14).attr("y", 1)
     .text((item) => item.label);
 
+  // Aviso quando os filtros não deixam nenhum lançamento.
   if (!rows.length) {
     svg.append("text")
       .attr("class", "empty-state")
@@ -424,10 +469,13 @@ export function drawOutcomeComposition(element, rows, state) {
 
 }
 
+// Mapa das bases: a posição mostra onde fica a base e a área do círculo, quantos
+// lançamentos houve. A cor é neutra de propósito, para não confundir "onde" com "quem".
 export function drawMap(element, sites, world, state) {
   const { width, height } = chartSize(element, 310);
   const svg = svgRoot(element, width, height,
     "Mapa das bases orbitais com tamanho do círculo proporcional ao número de lançamentos no período.");
+  // Projeção Natural Earth, ajustada ao tamanho do cartão.
   const projection = d3.geoNaturalEarth1().fitExtent(
     [[12, 12], [width - 12, height - 12]],
     feature(world, world.objects.countries),
@@ -436,6 +484,7 @@ export function drawMap(element, sites, world, state) {
   svg.append("g").selectAll("path")
     .data(feature(world, world.objects.countries).features)
     .join("path").attr("class", "map-country").attr("d", path);
+  // Raiz quadrada, para a área do círculo (e não o raio) ser proporcional ao volume.
   const radius = d3.scaleSqrt()
     .domain([1, d3.max(sites, (site) => Number(site.launches)) || 1])
     .range([2.5, 12]);
@@ -558,6 +607,8 @@ export function drawObjectsVsLaunches(element, rows, years) {
   addDots(objectsPanel, objectsY, "objects");
 }
 
+// Mini gráfico de linha do painel de detalhe. Cada ator usa a própria escala em Y,
+// então serve para ver a forma da curva, não para comparar atores.
 function drawTrendChart(element, rows, label, color, selectedYears) {
   if (!rows.length) {
     element.textContent = "Nenhum lançamento neste intervalo.";
@@ -596,6 +647,7 @@ function drawTrendChart(element, rows, label, color, selectedYears) {
     .call(d3.axisBottom(x).tickValues(tickValues).tickFormat(d3.format("d")));
 }
 
+// Mostra o ator ou setor selecionado, ou uma mensagem quando não há seleção.
 export function drawFocusSummary(element, label, value, emptyMessage) {
   element.innerHTML = `
     <p class="eyebrow"></p>
@@ -607,6 +659,7 @@ export function drawFocusSummary(element, label, value, emptyMessage) {
   else element.querySelector(".focus-message").textContent = emptyMessage;
 }
 
+// Métrica do painel de detalhe: ano de pico do ator selecionado.
 export function drawFocusMetrics(element, actor, detailRows) {
   element.replaceChildren();
   if (!actor) return;
@@ -627,6 +680,7 @@ export function drawFocusMetrics(element, actor, detailRows) {
   element.append(highlight);
 }
 
+// Painel de detalhe: ritmo anual do ator selecionado e seus principais operadores.
 export function drawDetailChart(element, noteElement, originsElement, rows, actor, origins, years) {
   noteElement.hidden = !actor;
   originsElement.hidden = !actor;

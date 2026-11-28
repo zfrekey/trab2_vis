@@ -5,6 +5,7 @@ import duckdbWorkerMvp from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.
 import duckdbWasmEh from "@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url";
 import duckdbWorkerEh from "@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url";
 
+// Dois pacotes do DuckDB: o navegador usa o que ele suportar.
 const bundles = {
   mvp: { mainModule: duckdbWasmMvp, mainWorker: duckdbWorkerMvp },
   eh: { mainModule: duckdbWasmEh, mainWorker: duckdbWorkerEh },
@@ -12,8 +13,10 @@ const bundles = {
 
 let dbPromise;
 let connectionPromise;
+// Arquivos já registrados, para não baixar o mesmo arquivo duas vezes.
 const registeredFiles = new Set();
 
+// Cria o DuckDB num worker, só na primeira chamada.
 function getDb() {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -30,6 +33,7 @@ function getDb() {
   return dbPromise;
 }
 
+// Abre uma conexão e reaproveita nas próximas consultas.
 function getConnection() {
   if (!connectionPromise) connectionPromise = getDb().then((db) => db.connect());
   return connectionPromise;
@@ -39,6 +43,7 @@ function getConnection() {
 // formatação e uso nas escalas do D3.
 export async function query(sql, params = []) {
   const connection = await getConnection();
+  // Com parâmetros, usa consulta preparada (os ? do SQL).
   const result = params.length
     ? await (await connection.prepare(sql)).query(...params)
     : await connection.query(sql);
@@ -52,6 +57,7 @@ export async function query(sql, params = []) {
   });
 }
 
+// Baixa o arquivo e registra no DuckDB, para o SQL ler pelo nome.
 export async function registerLocalFile(name, url) {
   if (registeredFiles.has(name)) return;
   const db = await getDb();

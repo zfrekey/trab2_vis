@@ -22,7 +22,10 @@ import {
   drawTimeline,
 } from "./views/charts.js";
 
+// Arquivo principal: monta a página, liga os controles ao estado e redesenha as
+// views sempre que o estado muda.
 const app = document.querySelector("#app");
+// Layout da página. Os gráficos são desenhados depois, dentro destes cartões.
 app.innerHTML = `
   <header class="site-header">
     <div class="header-inner">
@@ -144,6 +147,13 @@ app.innerHTML = `
       <button class="button" id="about-close" type="button" aria-label="Fechar">Fechar</button>
     </div>
     <p>Este painel investiga como a exploração espacial passou da disputa entre EUA e URSS para um cenário com novos países e operadores comerciais. Use o brush da linha do tempo para selecionar anos, o ranking para selecionar atores, o filtro de setor para restringir a exploração e os botões de cor para alternar entre quem lança e que setor lança.</p>
+    <h3>Perguntas que o painel ajuda a responder</h3>
+    <ul>
+      <li>Como o protagonismo mudou ao longo das décadas? (linha do tempo e ranking)</li>
+      <li>O que explica o aumento recente de lançamentos? (visão por setor e marcos históricos)</li>
+      <li>Os lançamentos ficaram mais confiáveis com o tempo? (gráfico de resultados)</li>
+      <li>De onde se lança e como isso mudou? (mapa de bases)</li>
+    </ul>
     <h3>Fontes</h3>
     <ul>
       <li><a href="https://planet4589.org/space/gcat/" target="_blank" rel="noreferrer">GCAT — Jonathan McDowell</a>: lançamentos, operadores e bases. Snapshot de 17/10/2026.</li>
@@ -157,6 +167,7 @@ app.innerHTML = `
   </dialog>
 `;
 
+// Elementos da página que as views usam.
 const elements = {
   timeline: document.querySelector("#timeline-chart"),
   outcomes: document.querySelector("#outcomes-chart"),
@@ -174,11 +185,14 @@ const elements = {
   clear: document.querySelector("#clear-filters"),
   dialog: document.querySelector("#about-dialog"),
 };
+// world: mapa; currentData: resultado das últimas consultas; refreshId: evita
+// que uma resposta antiga sobrescreva uma mais nova.
 let world;
 let currentData;
 let globalTrend;
 let refreshId = 0;
 
+// Atualiza a barra de estado e os controles para mostrar os filtros atuais.
 function updateFilterStatus(state) {
   const parts = [`Período selecionado: ${state.years[0]}–${state.years[1]}`];
   if (state.sector) parts.push(`setor ${state.sector}`);
@@ -193,6 +207,8 @@ function updateFilterStatus(state) {
   }
 }
 
+// Redesenha todas as views com os dados que já estão em memória (sem nova
+// consulta). Também roda quando a janela muda de tamanho.
 function redraw(state) {
   if (!currentData || !world) return;
   if (globalTrend) drawObjectsVsLaunches(elements.objects, globalTrend, state.years);
@@ -227,15 +243,19 @@ function redraw(state) {
   updateFilterStatus(state);
 }
 
+// Clicar no mesmo ator de novo desfaz a seleção.
 function selectActor(actor) {
   setState({ actor: getState().actor === actor ? null : actor, colorBy: "actor" });
 }
 
+// Igual ao ator: clicar de novo limpa o filtro de setor.
 function selectSector(sector) {
   const selected = getState().sector === sector ? null : sector;
   setState({ sector: selected });
 }
 
+// Roda as consultas no DuckDB para o estado atual e depois redesenha.
+// As consultas rodam em paralelo.
 async function refresh(state) {
   const id = ++refreshId;
   updateFilterStatus(state);
@@ -249,12 +269,14 @@ async function refresh(state) {
       getActorDetail(state.years, state.actor, state.sector),
       getActorOrigins(state.years, state.actor, state.sector),
     ]);
+    // Se o filtro mudou enquanto esperávamos, descarta esta resposta.
     if (id !== refreshId) return;
     currentData = { timeline, ranking, focusSummary, outcomes, sites, detail, origins };
     redraw(state);
   } catch (error) {
     if (id !== refreshId) return;
     console.error(error);
+    // Em caso de erro, mostra a mensagem em cada visualização.
     for (const element of [
       elements.timeline,
       elements.outcomes,
@@ -276,6 +298,7 @@ async function refresh(state) {
   }
 }
 
+// Controles: botões de cor, limpar filtros, filtro de setor e janela "Sobre os dados".
 document.querySelectorAll("[data-color-by]").forEach((button) => {
   button.addEventListener("click", () => setState({ colorBy: button.dataset.colorBy }));
 });
@@ -290,17 +313,22 @@ document.querySelector("#about-close").addEventListener("click", () => elements.
 elements.dialog.addEventListener("click", (event) => {
   if (event.target === elements.dialog) elements.dialog.close();
 });
+// Mudar a ordem do ranking só redesenha a lista.
 document.querySelector("#ranking-sort").addEventListener("change", (event) => {
   if (currentData) drawRanking(elements.ranking, currentData.ranking, getState(), selectActor);
 });
 
+// Toda mudança de estado (brush, seleção, filtro) dispara uma nova consulta.
 subscribe((state) => {
   updateFilterStatus(state);
   refresh(state);
 });
 
+// Redesenha ao mudar o tamanho da janela, para os gráficos acompanharem a largura.
 window.addEventListener("resize", () => redraw(getState()));
 
+// Carrega o resumo e o mapa. O primeiro setState usa todos os anos dos dados e
+// dispara a primeira consulta.
 async function start() {
   try {
     const [summary, mapResponse, trend] = await Promise.all([
