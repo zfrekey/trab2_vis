@@ -26,8 +26,9 @@ TSV/CSV localmente. Não há backend nem API em runtime.
 
 ## Como explorar
 
-- Arraste sobre a linha do tempo para filtrar o período; todas as demais views
-  respondem ao intervalo.
+- Altere o ano inicial e final na barra superior ou arraste sobre a linha do
+  tempo para filtrar o período; as demais views respondem automaticamente ao
+  intervalo.
 - Alterne entre **Quem lança** e **Que setor** para ver as séries de linhas por
   ator ou setor; uma seleção destaca a linha correspondente.
 - Selecione um ator na legenda ou clique em seu nome no ranking para coordenar
@@ -40,10 +41,6 @@ TSV/CSV localmente. Não há backend nem API em runtime.
   dentro do setor continua disponível no ranking e no painel de detalhe.
 - Todos os atores aparecem no ranking e podem ser selecionados com um clique.
   Ordene a lista por volume ou taxa de sucesso.
-- **Lançamentos × objetos em órbita** cruza o total mundial de lançamentos
-  (GCAT) com os objetos colocados em órbita por ano (Our World in Data),
-  evidenciando o efeito das megaconstelações. É a única vista independente dos
-  filtros de ator e setor; a faixa cinza marca o período selecionado.
 - Abra **Sobre os dados** para fontes, definições e limitações.
 
 ## Estrutura
@@ -57,7 +54,7 @@ src/
 ├── state/                 # Estado compartilhado de filtros e seleção
 ├── views/                 # Gráficos D3 coordenados
 └── main.js                # Layout, interações globais e ciclo de atualização
-public/data/               # Snapshot GCAT, OWID e geometria do mapa
+public/data/               # Snapshot GCAT, CSV OWID arquivado e geometria do mapa
 docs/                      # Decisões visuais e notas sobre os dados
 ```
 
@@ -71,5 +68,5 @@ docs/                      # Decisões visuais e notas sobre os dados
 
 - D3.js 7 e DuckDB-Wasm para visualização, consulta e agregação no cliente.
 - [GCAT (Jonathan McDowell)](https://planet4589.org/space/gcat/)
-- [Our World in Data (objetos lançados ao espaço)](https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space)
+- CSV de objetos do [Our World in Data](https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space) mantido como arquivo, sem uso na interface atual.
 - [world-atlas](https://github.com/topojson/world-atlas)

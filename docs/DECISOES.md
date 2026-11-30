@@ -62,10 +62,3 @@
   categorias; percentuais e contagens mantêm a magnitude explícita.
 - O mapa mostra bases, não fronteiras coloridas: a questão é geográfica e o
   operador não deve ser confundido com o país onde a base está localizada.
-- "Lançamentos × objetos em órbita" usa dois painéis empilhados com o mesmo
-  eixo de anos, em vez de um gráfico de eixo duplo: as duas séries têm ordens
-  de grandeza diferentes e um eixo duplo convida a comparar inclinações de
-  escalas distintas como se fossem a mesma coisa. A vista ignora os filtros de
-  ator e setor, porque compara totais mundiais (GCAT com a série "World" do
-  OWID); a faixa cinza nos dois painéis mostra o período selecionado na linha
-  do tempo sem exigir uma nova consulta a cada filtro.

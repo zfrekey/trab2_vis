@@ -2,7 +2,7 @@ import { query, registerLocalFile } from "../shared/data/duckdb.js";
 
 // As tabelas são carregadas uma vez; toda agregação usada pelas views fica no
 // DuckDB para deixar explícita a transformação dos dados que sustenta cada marca.
-const FILES = ["launch.tsv", "sites.tsv", "orgs.tsv", "owid-space-objects.csv"];
+const FILES = ["launch.tsv", "sites.tsv", "orgs.tsv"];
 // Nomes das colunas dos arquivos do GCAT. Os arquivos têm duas linhas de
 // cabeçalho, então passamos os nomes aqui.
 const LAUNCH_COLS = [
@@ -118,13 +118,6 @@ export function initLaunchData() {
         LEFT JOIN orgs o ON o.org = r.org
         LEFT JOIN sites s ON s.site = r.site;
       `);
-      // Série do OWID (objetos em órbita por ano). Ainda não é usada nas views.
-      await query(`
-        CREATE TABLE IF NOT EXISTS owid_objects AS
-        SELECT Entity AS entity, Code AS iso3, Year AS year,
-               "Annual number of objects launched into outer space" AS objects
-        FROM read_csv_auto('owid-space-objects.csv');
-      `);
     })();
   }
   return initPromise;
@@ -169,20 +162,6 @@ export async function getRanking([start, end], sector) {
   `, [start, end, sector, sector]);
 }
 
-// Total de lançamentos e taxa de sucesso do período, respeitando o ator e o
-// setor selecionados. Alimenta os cartões de métricas.
-export async function getFocusSummary([start, end], actor, sector) {
-  await initLaunchData();
-  const [summary] = await query(`
-    SELECT count(*) AS launches, avg(success_fraction) AS success_rate
-    FROM launches
-    WHERE year BETWEEN ? AND ?
-      AND (? IS NULL OR actor = ?)
-      AND (? IS NULL OR sector = ?);
-  `, [start, end, actor, actor, sector, sector]);
-  return summary;
-}
-
 // Quantos lançamentos tiveram cada resultado, por ano. O agrupamento em blocos
 // de 3 anos é feito no gráfico (charts.js).
 export async function getOutcomeComposition([start, end], actor, sector) {
@@ -225,23 +204,6 @@ export async function getActorDetail([start, end], actor, sector) {
     GROUP BY year
     ORDER BY year;
   `, [start, end, actor, sector, sector]);
-}
-
-// Cruza o total mundial de lançamentos (GCAT) com o total de objetos postos
-// em órbita por ano (OWID). É a única consulta que ignora ator e setor: a
-// série "World" do OWID não tem essa granularidade, e o objetivo é mostrar um
-// fato estrutural (quantos objetos saem por lançamento), não recortar por
-// quem lança. Resolve o item "Desejável" do plano que ficava pendente: os
-// dados do OWID eram carregados, mas nenhuma vista os usava.
-export async function getGlobalTrend() {
-  await initLaunchData();
-  return query(`
-    SELECT l.year, l.launches, w.objects
-    FROM (SELECT year, count(*) AS launches FROM launches GROUP BY year) l
-    LEFT JOIN (SELECT year, objects FROM owid_objects WHERE entity = 'World') w
-      ON w.year = l.year
-    ORDER BY l.year;
-  `);
 }
 
 // Os 5 operadores que mais lançaram dentro do ator selecionado. Mostra o que os

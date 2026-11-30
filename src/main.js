@@ -2,8 +2,6 @@ import "./shared/styles/style.css";
 import {
   getActorDetail,
   getActorOrigins,
-  getFocusSummary,
-  getGlobalTrend,
   getOutcomeComposition,
   getRanking,
   getSites,
@@ -16,7 +14,6 @@ import {
   drawFocusMetrics,
   drawFocusSummary,
   drawMap,
-  drawObjectsVsLaunches,
   drawOutcomeComposition,
   drawRanking,
   drawTimeline,
@@ -25,6 +22,7 @@ import {
 // Arquivo principal: monta a página, liga os controles ao estado e redesenha as
 // views sempre que o estado muda.
 const app = document.querySelector("#app");
+const formatInteger = new Intl.NumberFormat("pt-BR");
 // Layout da página. Os gráficos são desenhados depois, dentro destes cartões.
 app.innerHTML = `
   <header class="site-header">
@@ -43,14 +41,25 @@ app.innerHTML = `
     <section class="dashboard-help">
       <h2>Como usar</h2>
       <ul>
-        <li><strong>Linha do tempo:</strong> arraste sobre a série para selecionar um período. Arraste novamente para ampliar o intervalo.</li>
+        <li><strong>Período:</strong> altere os anos no topo ou arraste a seleção no panorama para atualizar as visualizações.</li>
         <li><strong>Filtros coordenados:</strong> clique em um ator no ranking ou use o filtro de setor para restringir todas as visualizações.</li>
         <li><strong>Comparação:</strong> selecione uma categoria na legenda para destacá-la e comparar seu comportamento com as demais.</li>
         <li><strong>Leitura dos dados:</strong> use os tooltips para conferir valores exatos e passe o mouse sobre pontos e barras para comparar resultados.</li>
       </ul>
     </section>
-    <div class="status-bar" aria-live="polite">
-      <span id="filter-summary">Carregando os dados históricos…</span>
+    <div class="status-bar">
+      <div class="status-pill">
+        <form class="period-filter" id="period-filter" aria-label="Filtrar por período" novalidate>
+          <span class="period-filter-title">Período selecionado</span>
+          <label class="sr-only" for="period-start">Ano inicial</label>
+          <input id="period-start" type="number" min="1957" max="2026" step="1" value="1957" inputmode="numeric">
+          <span aria-hidden="true">–</span>
+          <label class="sr-only" for="period-end">Ano final</label>
+          <input id="period-end" type="number" min="1957" max="2026" step="1" value="2026" inputmode="numeric">
+        </form>
+        <span id="filter-summary" aria-live="polite"></span>
+      </div>
+      <span class="period-filter-error" id="period-filter-error" role="alert" hidden></span>
     </div>
     <section class="dashboard-grid" aria-label="Painel interativo de lançamentos orbitais">
       <article class="card card-timeline">
@@ -115,6 +124,10 @@ app.innerHTML = `
           </label>
         </div>
         <div class="ranking-list" id="ranking-list"><div class="loading-state">Calculando o ranking…</div></div>
+        <div class="ranking-total" aria-live="polite">
+          <span>Lançamentos totais</span>
+          <strong id="ranking-total">—</strong>
+        </div>
       </article>
       <article class="card card-map">
         <div class="card-heading">
@@ -125,16 +138,6 @@ app.innerHTML = `
           <div class="map-legend"><span style="width:7px;height:7px"></span>menos <span style="width:15px;height:15px"></span>mais</div>
         </div>
         <div class="chart map-wrap" id="map-chart"><div class="loading-state">Localizando bases…</div></div>
-      </article>
-      <article class="card card-objects">
-        <div class="card-heading">
-          <div>
-            <h2>Lançamentos × objetos em órbita</h2>
-            <p class="card-description">Um lançamento pode levar vários objetos. Comparar as duas séries evidencia o efeito das megaconstelações a partir de 2019.</p>
-          </div>
-        </div>
-        <div class="chart" id="objects-chart"><div class="loading-state">Cruzando GCAT e Our World in Data…</div></div>
-        <p class="chart-note">Série histórica completa, independente dos filtros de ator e setor; a faixa cinza marca o período selecionado na linha do tempo.</p>
       </article>
     </section>
   </main>
@@ -157,13 +160,12 @@ app.innerHTML = `
     <h3>Fontes</h3>
     <ul>
       <li><a href="https://planet4589.org/space/gcat/" target="_blank" rel="noreferrer">GCAT (Jonathan McDowell)</a>: lançamentos, operadores e bases. Snapshot de 17/10/2026.</li>
-      <li><a href="https://ourworldindata.org/grapher/yearly-number-of-objects-launched-into-outer-space" target="_blank" rel="noreferrer">Our World in Data</a>: objetos lançados por país e ano.</li>
       <li><a href="https://github.com/topojson/world-atlas" target="_blank" rel="noreferrer">world-atlas</a>: geometria geográfica.</li>
     </ul>
     <h3>Como interpretar</h3>
     <p>Atores são agrupados pelo país do operador; URSS e Rússia formam uma linhagem, e países europeus são agregados em “Europa”. O gráfico de resultados apresenta a composição percentual das categorias registradas pelo GCAT em cada ano e segue os filtros de período, ator e setor. No GCAT, sucesso é propulsivo: indica que o foguete chegou à órbita, não necessariamente que a carga cumpriu sua missão.</p>
     <h3>Limitações</h3>
-    <p>O GCAT é mantido por uma pessoa e suas classificações podem mudar. “País” pode significar operador, base ou cliente; aqui usamos o operador nos gráficos e mostramos a localização física no mapa. A categoria comercial segue a classificação do GCAT e pode incluir empresas estatais. O OWID conta objetos, não lançamentos: uma missão pode colocar muitos satélites em órbita.</p>
+    <p>O GCAT é mantido por uma pessoa e suas classificações podem mudar. “País” pode significar operador, base ou cliente; aqui usamos o operador nos gráficos e mostramos a localização física no mapa. A categoria comercial segue a classificação do GCAT e pode incluir empresas estatais.</p>
   </dialog>
 `;
 
@@ -172,8 +174,8 @@ const elements = {
   timeline: document.querySelector("#timeline-chart"),
   outcomes: document.querySelector("#outcomes-chart"),
   ranking: document.querySelector("#ranking-list"),
+  rankingTotal: document.querySelector("#ranking-total"),
   map: document.querySelector("#map-chart"),
-  objects: document.querySelector("#objects-chart"),
   actorFocus: document.querySelector("#actor-focus"),
   sectorFocus: document.querySelector("#sector-focus"),
   detailPeriod: document.querySelector("#detail-period"),
@@ -182,6 +184,9 @@ const elements = {
   detailNote: document.querySelector("#actor-detail-note"),
   origins: document.querySelector("#actor-origins"),
   status: document.querySelector("#filter-summary"),
+  periodStart: document.querySelector("#period-start"),
+  periodEnd: document.querySelector("#period-end"),
+  periodFilterError: document.querySelector("#period-filter-error"),
   clear: document.querySelector("#clear-filters"),
   dialog: document.querySelector("#about-dialog"),
 };
@@ -189,18 +194,19 @@ const elements = {
 // que uma resposta antiga sobrescreva uma mais nova.
 let world;
 let currentData;
-let globalTrend;
 let refreshId = 0;
+let yearBounds = { first: 1957, last: 2026 };
 
 // Atualiza a barra de estado e os controles para mostrar os filtros atuais.
 function updateFilterStatus(state) {
-  const parts = [`Período selecionado: ${state.years[0]}–${state.years[1]}`];
+  elements.periodStart.value = String(state.years[0]);
+  elements.periodEnd.value = String(state.years[1]);
+  elements.periodFilterError.hidden = true;
+  const parts = [];
   if (state.sector) parts.push(`setor ${state.sector}`);
   if (state.actor) parts.push(`${state.actor} selecionado`);
-  elements.status.innerHTML = "";
-  const strong = document.createElement("strong");
-  strong.textContent = parts.join(" · ");
-  elements.status.append(strong);
+  elements.status.textContent = parts.length ? `· ${parts.join(" · ")}` : "";
+  elements.status.classList.toggle("has-actor", Boolean(state.actor));
   document.querySelector("#sector-filter").value = state.sector || "";
   for (const button of document.querySelectorAll("[data-color-by]")) {
     button.setAttribute("aria-pressed", String(button.dataset.colorBy === state.colorBy));
@@ -211,7 +217,6 @@ function updateFilterStatus(state) {
 // consulta). Também roda quando a janela muda de tamanho.
 function redraw(state) {
   if (!currentData || !world) return;
-  if (globalTrend) drawObjectsVsLaunches(elements.objects, globalTrend, state.years);
   drawTimeline(
     elements.timeline,
     currentData.timeline,
@@ -222,6 +227,9 @@ function redraw(state) {
   );
   drawOutcomeComposition(elements.outcomes, currentData.outcomes, state);
   drawRanking(elements.ranking, currentData.ranking, state, selectActor);
+  elements.rankingTotal.textContent = formatInteger.format(
+    currentData.ranking.reduce((total, row) => total + Number(row.launches), 0),
+  );
   drawMap(elements.map, currentData.sites, world, state);
   drawFocusSummary(elements.actorFocus, "Ator em foco", state.actor, "Nenhum ator em foco.");
   drawFocusSummary(elements.sectorFocus, "Setor em foco", state.sector, "Nenhum setor selecionado.");
@@ -260,10 +268,9 @@ async function refresh(state) {
   const id = ++refreshId;
   updateFilterStatus(state);
   try {
-    const [timeline, ranking, focusSummary, outcomes, sites, detail, origins] = await Promise.all([
+    const [timeline, ranking, outcomes, sites, detail, origins] = await Promise.all([
       getTimeline(state.colorBy, state.sector),
       getRanking(state.years, state.sector),
-      getFocusSummary(state.years, state.actor, state.sector),
       getOutcomeComposition(state.years, state.actor, state.sector),
       getSites(state.years, state.actor, state.sector),
       getActorDetail(state.years, state.actor, state.sector),
@@ -271,7 +278,7 @@ async function refresh(state) {
     ]);
     // Se o filtro mudou enquanto esperávamos, descarta esta resposta.
     if (id !== refreshId) return;
-    currentData = { timeline, ranking, focusSummary, outcomes, sites, detail, origins };
+    currentData = { timeline, ranking, outcomes, sites, detail, origins };
     redraw(state);
   } catch (error) {
     if (id !== refreshId) return;
@@ -303,8 +310,50 @@ document.querySelectorAll("[data-color-by]").forEach((button) => {
   button.addEventListener("click", () => setState({ colorBy: button.dataset.colorBy }));
 });
 elements.clear.addEventListener("click", () =>
-  setState({ years: [1957, 2026], actor: null, sector: null }),
+  setState({ years: [yearBounds.first, yearBounds.last], actor: null, sector: null }),
 );
+function applyPeriodFilter(showError = true) {
+  if (!showError) elements.periodFilterError.hidden = true;
+  const start = Number(elements.periodStart.value);
+  const end = Number(elements.periodEnd.value);
+  if (
+    elements.periodStart.value === ""
+    || elements.periodEnd.value === ""
+    || !Number.isInteger(start)
+    || !Number.isInteger(end)
+    || start < yearBounds.first
+    || start > yearBounds.last
+    || end < yearBounds.first
+    || end > yearBounds.last
+  ) {
+    if (showError) {
+      elements.periodFilterError.textContent =
+        `Informe anos inteiros entre ${yearBounds.first} e ${yearBounds.last}.`;
+      elements.periodFilterError.hidden = false;
+    }
+    return false;
+  }
+  if (start > end) {
+    if (showError) {
+      elements.periodFilterError.textContent =
+        "O ano inicial deve ser menor ou igual ao ano final.";
+      elements.periodFilterError.hidden = false;
+    }
+    return false;
+  }
+  elements.periodFilterError.hidden = true;
+  const { years } = getState();
+  if (years[0] !== start || years[1] !== end) setState({ years: [start, end] });
+  return true;
+}
+for (const input of [elements.periodStart, elements.periodEnd]) {
+  input.addEventListener("input", () => applyPeriodFilter(false));
+  input.addEventListener("change", () => applyPeriodFilter());
+}
+document.querySelector("#period-filter").addEventListener("submit", (event) => {
+  event.preventDefault();
+  applyPeriodFilter();
+});
 document.querySelector("#sector-filter").addEventListener("change", (event) => {
   setState({ sector: event.target.value || null });
 });
@@ -331,21 +380,26 @@ window.addEventListener("resize", () => redraw(getState()));
 // dispara a primeira consulta.
 async function start() {
   try {
-    const [summary, mapResponse, trend] = await Promise.all([
+    const [summary, mapResponse] = await Promise.all([
       getSummary(),
       fetch(`${import.meta.env.BASE_URL}data/world-atlas-50m.json`),
-      getGlobalTrend(),
     ]);
-    globalTrend = trend;
     if (!mapResponse.ok) throw new Error(`Falha ao carregar o mapa: HTTP ${mapResponse.status}`);
     world = await mapResponse.json();
-    const lastYear = Number(summary.last_year);
-    setState({ years: [Number(summary.first_year), lastYear] });
+    yearBounds = {
+      first: Number(summary.first_year),
+      last: Number(summary.last_year),
+    };
+    for (const input of [elements.periodStart, elements.periodEnd]) {
+      input.min = String(yearBounds.first);
+      input.max = String(yearBounds.last);
+    }
+    setState({ years: [yearBounds.first, yearBounds.last] });
     const stat = document.createElement("p");
     stat.className = "brand-stat";
     const total = document.createElement("strong");
     total.textContent = new Intl.NumberFormat("pt-BR").format(summary.total);
-    stat.append(total, ` lançamentos orbitais analisados · ${summary.first_year}–${lastYear}`);
+    stat.append(total, ` lançamentos orbitais analisados · ${yearBounds.first}–${yearBounds.last}`);
     document.querySelector(".brand").append(stat);
   } catch (error) {
     console.error(error);

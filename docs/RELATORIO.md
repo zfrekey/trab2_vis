@@ -8,13 +8,13 @@ Filype Abreu, Felipe Gomes e Lucas Paixão
 
 ## 1. Introdução
 
-Desde o Sputnik 1, em 1957, o mundo fez mais de 7 mil lançamentos orbitais. No começo, só duas potências lançavam. Hoje há vários países e empresas privadas, e o ritmo nunca foi tão alto. O **Órbita** cruza quatro fontes de dados para mostrar essa mudança: quem lança, quanto lança, com que resultado, de onde e com quantos objetos por lançamento.
+Desde o Sputnik 1, em 1957, o mundo fez mais de 7 mil lançamentos orbitais. No começo, só duas potências lançavam. Hoje há vários países e empresas privadas, e o ritmo nunca foi tão alto. O **Órbita** usa os dados do GCAT e a geometria do world-atlas para mostrar essa mudança: quem lança, quanto lança, com que resultado e de onde.
 
 **Público:** estudantes e pessoas curiosas sobre tecnologia e história, sem conhecimento técnico de astronáutica. O próprio sistema traz um bloco "Como usar" e uma janela "Sobre os dados" com perguntas, fontes e limitações.
 
 **Motivação:** em uma tabela com milhares de linhas, perguntas simples como "quem lançava mais nos anos 1980?" exigem filtrar, agrupar e comparar. Vistas coordenadas deixam essas perguntas diretas.
 
-**Escopo:** seis vistas coordenadas em D3.js, alimentadas por oito consultas SQL parametrizadas no DuckDB-Wasm, sobre dados que passam por junção de tabelas e por atributos derivados criados no navegador.
+**Escopo:** cinco vistas coordenadas em D3.js, alimentadas por sete consultas SQL no DuckDB-Wasm, sobre dados que passam por junção de tabelas e por atributos derivados criados no navegador.
 
 **Perguntas de análise:**
 
@@ -29,7 +29,7 @@ Desde o Sputnik 1, em 1957, o mundo fez mais de 7 mil lançamentos orbitais. No 
 
 ### 2.1 Fonte e atributos
 
-Os dados principais vêm do **GCAT** (*General Catalog of Artificial Space Objects*, de Jonathan McDowell), em três arquivos ligados por chave: lançamentos, operadores e bases. O snapshot é de 17/10/2026. A série de objetos em órbita vem do **Our World in Data (OWID)**, e a geometria do mapa vem do **world-atlas**. O dado é tabular: cada item é um lançamento.
+Os dados principais vêm do **GCAT** (*General Catalog of Artificial Space Objects*, de Jonathan McDowell), em três arquivos ligados por chave: lançamentos, operadores e bases. O snapshot é de 17/10/2026, e a geometria do mapa vem do **world-atlas**. O dado é tabular: cada item é um lançamento.
 
 | Atributo | Tipo | Uso no sistema |
 |---|---|---|
@@ -38,7 +38,6 @@ Os dados principais vêm do **GCAT** (*General Catalog of Artificial Space Objec
 | Classe do operador | Categórico | **Setor** (Comercial, Civil, Militar) |
 | Código do lançamento | Categórico | Resultado e fração de sucesso |
 | Base, ligada a latitude e longitude | Espacial | Posição das bases no mapa |
-| OWID, série "World" | Quantitativo | Objetos por ano, na vista de objetos em órbita |
 
 ### 2.2 Preparação
 
@@ -50,7 +49,6 @@ Toda a preparação é feita no navegador, em SQL, quando o DuckDB carrega os ar
 - **Setor derivado** da classe do operador no GCAT (B, C e D).
 - **Resultado em categorias** a partir do código: sucesso (6.640), falha (424), parcial (115), explosão na plataforma (11) e aborto (6).
 - **Fração de sucesso:** sucesso vale 1, falha vale 0 e o parcial vale a fração do GCAT (por exemplo, 0,8). Explosão na plataforma e aborto ficam fora da taxa, porque o foguete nem voou.
-- **OWID:** usamos só a série "World", ligada por ano ao total de lançamentos. As duas contagens nunca são somadas.
 
 ### 2.3 Limitações
 
@@ -59,7 +57,6 @@ Toda a preparação é feita no navegador, em SQL, quando o DuckDB carrega os ar
 - Os agrupamentos (URSS/Rússia, Europa, Outros) escondem diferenças entre países. O painel de detalhe mostra os operadores reais de cada ator.
 - A classe comercial, civil ou militar é a do GCAT, e empresas estatais podem aparecer como comerciais.
 - "Sucesso" é propulsivo: o foguete chegou à órbita, mesmo que a carga tenha falhado depois.
-- O OWID conta objetos, não lançamentos, e vai até 2025. O ano de 2026 é parcial (snapshot de outubro).
 
 ### 2.4 Tarefas
 
@@ -71,40 +68,48 @@ Toda a preparação é feita no navegador, em SQL, quando o DuckDB carrega os ar
 | T4. Comparar a composição dos resultados entre períodos | P3 | Gráfico de resultados em blocos de 3 anos |
 | T5. Localizar e comparar bases | P4 | Mapa com área proporcional ao volume |
 | T6. Consultar um ator ou setor e valores exatos | todas | Seleção por clique, detalhe e tooltip |
-| T7. Comparar séries de escalas diferentes | P2 | Dois painéis (lançamentos e objetos) com o mesmo eixo de anos |
 
 ---
 
 ## 3. Interface e decisões de design
 
-A página abre com o título, um bloco "Como usar" e uma barra de estado que mostra o período e os filtros ativos. Depois vêm a linha do tempo, o ranking com os filtros, os resultados, o detalhe do ator, o mapa e a vista de objetos em órbita. A ordem segue "visão geral primeiro, filtro e zoom, depois detalhes sob demanda".
+A página abre com o título, instruções "Como usar" e uma barra de estado com os campos do período e os filtros ativos. Em telas largas, a linha do tempo ocupa a área principal à esquerda, os filtros ficam em uma coluna fixa à direita, e resultados e detalhe dividem a linha seguinte; o mapa fica abaixo. Em telas estreitas, os cartões passam para uma coluna e o painel de filtros deixa de ser fixo. A hierarquia prioriza visão geral, controles acessíveis e detalhes sob demanda.
 
 ### 3.1 Vistas
 
 | Vista | Marcas e canais | Decisão e alternativa descartada |
 |---|---|---|
-| **Linha do tempo** | Linha; posição (ano e quantidade) e cor (ator ou setor) | Linhas em vez de áreas empilhadas, para comparar séries pequenas pela posição. Segmentos retos, porque uma curva suave sugeriria valores que não existem. Eixo Y começa em zero e o eixo X cobre sempre 1957 a 2026. Linhas tracejadas marcam cinco marcos históricos. |
-| **Ranking** | Comprimento da barra (volume) e texto (taxa de sucesso) | Mostra o número exato que o gráfico de linhas não dá, e serve de legenda e controle de seleção. |
+| **Linha do tempo** | Linha; posição (ano e quantidade) e cor (ator ou setor) | Linhas em vez de áreas empilhadas, para comparar séries pequenas pela posição. Segmentos retos, porque uma curva suave sugeriria valores que não existem; anos sem lançamento são preenchidos com zero para manter as séries contínuas. O eixo Y começa em zero e o eixo X cobre sempre 1957 a 2026. Linhas tracejadas marcam cinco marcos históricos. |
+| **Ranking** | Comprimento da barra (volume) e texto (taxa de sucesso) | Mostra o número exato que o gráfico de linhas não dá. Os atores presentes no recorte aparecem sem exigir uma busca; cada linha também é um controle clicável para selecionar o ator. |
 | **Resultados** | Barras em dois painéis, em blocos de 3 anos; cor por resultado | Porcentagem em vez de contagem, porque os volumes variam muito entre períodos; as quantidades ficam no tooltip. Blocos de 3 anos reduzem o ruído. |
 | **Mapa** | Posição (base) e área do círculo (volume); cor neutra | Raiz quadrada para a área, e não o raio, ser proporcional. A cor é neutra para não confundir "onde" com "quem". |
 | **Detalhe do ator** | Minilinha anual, ano de pico e cinco principais operadores | Escala própria por ator: mostra a forma da curva, não compara atores. Recupera o que os agrupamentos escondem. |
-| **Lançamentos × objetos** | Duas linhas empilhadas com o mesmo eixo de anos | Dois painéis em vez de eixo duplo, que convida a comparar inclinações de escalas arbitrárias. Faixa cinza marca o período do brush. Tooltip mostra objetos por lançamento. |
 
 ### 3.2 Coordenação e cores
 
-Todas as vistas compartilham um estado: **período** (brush), **ator**, **setor** e **cor da linha do tempo**. Cada mudança refaz as consultas e redesenha as vistas. A resposta visual segue regras fixas:
+Todas as vistas compartilham um estado: **período** (campos de ano ou brush), **ator**, **setor** e **cor da linha do tempo**. Cada mudança válida refaz as consultas e redesenha as vistas. A resposta visual segue regras fixas:
 
 - **A seleção destaca e o resto esmaece.** A linha do ator selecionado fica grossa e as outras perdem opacidade, mas mantêm a cor.
-- **A mesma cor significa a mesma coisa em todas as vistas.** A paleta é única e foi conferida para contraste e daltonismo. Laranja marca seleções.
-- **O filtro de setor vale para ranking, resultados, mapa e detalhe.** Na linha do tempo com cor por setor ele só destaca, senão sobraria uma linha.
-- **A vista de objetos ignora ator e setor**, porque a série "World" não tem essa granularidade; só a faixa cinza acompanha o brush.
-- **A barra de estado descreve em texto os filtros** ("Período selecionado: 1957–2026 · setor Comercial · EUA selecionado"), e "Limpar filtros" volta à visão geral.
+- **As cores são consistentes por categoria.** Atores e setores mantêm cores próprias nos gráficos correspondentes; resultados usam uma paleta semântica e o mapa permanece neutro. Laranja destaca seleções nos controles, enquanto o brush usa cinza translúcido.
+- **O filtro de setor vale para ranking, resultados, mapa e detalhe.** Na linha do tempo com cor por setor ele destaca a categoria; com cor por ator, restringe os atores apresentados.
+- **O período é sincronizado entre campos e brush.** Digitar ou ajustar os anos atualiza as vistas automaticamente; mover o brush atualiza os campos. A barra superior também identifica ator e setor ativos, e o status do ator selecionado recebe o mesmo destaque escuro do rótulo do período.
+- **A seleção de ator não remove o restante do ranking.** Ela destaca a linha correspondente e filtra resultados, mapa e detalhe. A lista mantém os outros atores como referência para comparação.
+- **"Limpar filtros" fica no cabeçalho do painel de filtros** e restaura o período completo, remove ator e setor selecionados. O painel permanece visível durante a rolagem em telas largas.
 
 ### 3.3 Trade-offs
 
 - A porcentagem facilita comparar períodos, mas esconde que os blocos antigos têm poucos lançamentos.
 - Agrupar atores deixa 7 cores legíveis, mas esconde diferenças entre países.
 - A **curva de aprendizado** (lançamentos acumulados contra taxa de sucesso, por ator) estava no plano e foi trocada pelo gráfico de resultados, mais simples para o público leigo. O custo é que P3 fica respondida por períodos, e não pela experiência de cada ator.
+
+### 3.4 Orientação e redução de atrito
+
+- **Instruções no próprio dashboard.** O bloco "Como usar" explica os controles principais; junto ao ranking, uma dica indica que se clica em um ator para filtrar. A descrição do panorama orienta a arrastar a seleção e suas bordas.
+- **Filtro de período direto e sincronizado.** Os anos inicial e final são editáveis na barra superior e aplicam o filtro automaticamente, sem botão "Aplicar". O brush continua disponível como alternativa visual e mantém os mesmos valores. Os limites vêm do intervalo da base; anos inválidos e início posterior ao fim são sinalizados sem aplicar o filtro.
+- **Filtros agrupados e ação de limpeza próxima.** A seleção de setor e a ordenação ficam junto ao ranking, dentro do painel "Filtros"; "Limpar filtros" está no canto superior direito desse painel. Em desktop, o painel fica fixo à direita durante a rolagem; em telas menores, retorna ao fluxo vertical para preservar espaço.
+- **Total contextualizado.** Abaixo do ranking, "Lançamentos totais" mostra a soma dos atores listados. A soma acompanha período e setor, mas não muda ao selecionar um ator, pois o ranking continua exibindo a lista completa.
+- **Leitura em foco mais clara.** O detalhe separa "Ator em foco" e "Setor em foco", mostra o período ativo, uma série anual do ator, o ano de pico e os operadores de origem. Mensagens explícitas aparecem quando não há uma seleção.
+- **Menos elementos concorrentes.** O painel de comparação entre lançamentos e objetos em órbita foi retirado da interface; o CSV correspondente permanece arquivado, mas não é carregado pelo dashboard.
 
 ---
 
@@ -117,7 +122,7 @@ src/
 ├── main.js                     # layout, controles e ciclo de atualização
 ├── state/store.js              # estado compartilhado (período, ator, setor, cor)
 ├── data/launchesRepository.js  # tabelas e consultas SQL
-├── views/charts.js             # as seis vistas em D3
+├── views/charts.js             # as cinco vistas em D3
 └── shared/                     # DuckDB, paleta e estilos
 ```
 
@@ -125,16 +130,17 @@ src/
 |---|---|---|
 | `getSummary` | total, primeiro e último ano, taxa média | Cabeçalho e período inicial |
 | `getTimeline` | `count(*)` por ano e por ator ou setor | Linha do tempo |
-| `getRanking` | `count(*)` e `avg(success_fraction)` por ator no período | Ranking |
+| `getRanking` | `count(*)` e `avg(success_fraction)` por ator no período e setor | Ranking e total de lançamentos |
 | `getOutcomeComposition` | `count(*)` por ano e resultado | Resultados |
 | `getSites` | `count(*)` por base, com coordenadas válidas | Mapa |
 | `getActorDetail` | `count(*)` por ano do ator | Minilinha do detalhe |
 | `getActorOrigins` | cinco operadores que mais lançaram no ator | Lista de operadores |
-| `getGlobalTrend` | junta, por ano, lançamentos (GCAT) e a série "World" (OWID) | Lançamentos × objetos |
 
-Os filtros usam `? IS NULL OR coluna = ?`: com valor nulo o filtro é ignorado, então uma consulta serve com ou sem filtro, e os valores sempre entram como parâmetros. `getGlobalTrend` não tem filtros e roda uma vez, na carga.
+O total exibido abaixo do ranking é a soma dos lançamentos retornados por `getRanking`; essa consulta considera período e setor, mas não o ator selecionado. Assim, a seleção de ator não altera a contagem nem esconde os demais atores.
 
-**Fluxo.** Um clique ou o fim de um brush chama `setState` no store. O `main.js` dispara as consultas em paralelo e, quando voltam, redesenha as vistas com D3. Três cuidados: o brush só atualiza ao soltar o mouse, para não refazer as consultas a cada pixel; cada atualização tem um número, e respostas antigas são descartadas se o filtro mudou no meio; e as contagens que voltam como `BigInt` são convertidas para `Number` antes de chegar às escalas.
+Os filtros usam `? IS NULL OR coluna = ?`: com valor nulo o filtro é ignorado, então uma consulta serve com ou sem filtro, e os valores sempre entram como parâmetros. O arquivo OWID permanece arquivado em `public/data/`, mas não é carregado pelo dashboard atual.
+
+**Fluxo.** Um clique, uma alteração válida nos campos do período ou o fim de um brush chama `setState` no store. Os campos são sincronizados quando o brush muda; entradas fora dos limites ou com início posterior ao fim recebem uma mensagem de validação e não atualizam os gráficos. O `main.js` dispara as consultas em paralelo e, quando voltam, redesenha as vistas com D3. Três cuidados: o brush só atualiza ao soltar o mouse, para não refazer as consultas a cada pixel; cada atualização tem um número, e respostas antigas são descartadas se o filtro mudou no meio; e as contagens que voltam como `BigInt` são convertidas para `Number` antes de chegar às escalas.
 
 ---
 
@@ -172,13 +178,7 @@ Os números foram conferidos no sistema e nas mesmas consultas SQL.
 
 ![Setor Comercial e ator EUA](img/p2b-comercial-eua.png)
 
-**Ação 3:** limpar os filtros e passar o mouse na vista Lançamentos × objetos.
-
-**Resultado:** os lançamentos sobem de 102 em 2019 para 325 em 2025, mas os objetos sobem de 586 para 4.510. A razão de objetos por lançamento era de 0,7 em 1957 e de 1,4 em 1990, e chega a 13,9 em 2025.
-
-![Lançamentos × objetos em órbita](img/p2c-objetos.png)
-
-**Resposta:** o aumento vem de dois efeitos juntos: mais lançamentos, puxados por lançamentos comerciais dos EUA e por um operador, a SpaceX; e mais objetos por lançamento, o efeito das megaconstelações desde 2019.
+**Resposta:** o aumento recente coincide com a maior participação do setor comercial, sobretudo nos EUA, e com a expansão da SpaceX. A versão atual do dashboard não compara a quantidade de objetos por lançamento.
 
 ### 5.3 Percurso 3: confiabilidade e geografia (P3 e P4)
 
@@ -198,12 +198,11 @@ Os números foram conferidos no sistema e nas mesmas consultas SQL.
 
 ## 6. Discussão final
 
-**Como o sistema atende às tarefas.** As quatro perguntas foram respondidas com poucas ações. O mais útil foi o estado compartilhado: o brush muda ranking, resultados, mapa e detalhe de uma vez. A alternância entre ator e setor mostrou duas leituras da mesma série, e a vista de objetos mostrou que contar lançamentos subestima o crescimento: em 2025 há 13,9 objetos por lançamento, contra 0,7 em 1957.
+**Como o sistema atende às tarefas.** As quatro perguntas foram respondidas com poucas ações. O mais útil foi o estado compartilhado: o brush muda ranking, resultados, mapa e detalhe de uma vez. A alternância entre ator e setor mostrou duas leituras da mesma série.
 
 **Limitações**
 
 - P3 só é respondida por períodos, não pela experiência acumulada de cada ator.
-- A vista de objetos usa só o total mundial, então não separa o efeito da Starlink do de outros operadores.
 - Os agrupamentos de atores e a classificação do GCAT limitam a leitura.
 - Porcentagens e blocos de 3 anos escondem o pequeno número de lançamentos nos períodos iniciais.
 - 2026 é um ano parcial, e o último ponto das séries parece uma queda que não é real.
@@ -211,7 +210,6 @@ Os números foram conferidos no sistema e nas mesmas consultas SQL.
 **Possíveis melhorias**
 
 - Recuperar a curva de aprendizado (lançamentos acumulados contra taxa de sucesso por ator).
-- Separar a vista de objetos por operador.
 - Permitir clicar numa base do mapa para filtrar as outras vistas.
 - Mostrar a contagem de lançamentos dentro de cada bloco do gráfico de resultados.
 

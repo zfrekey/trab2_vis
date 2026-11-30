@@ -7,7 +7,7 @@
 | `launch.tsv` | GCAT | Lançamentos orbitais, operadores, código de resultado e foguete |
 | `sites.tsv` | GCAT | Nome, país e coordenadas das bases |
 | `orgs.tsv` | GCAT | País e classe do operador |
-| `owid-space-objects.csv` | Our World in Data | Contagem anual de objetos colocados em órbita |
+| `owid-space-objects.csv` | Our World in Data | Arquivo arquivado, não carregado pelo dashboard atual |
 | `world-atlas-50m.json` | world-atlas | Geometria dos países no mapa |
 
 O snapshot GCAT incluído é de 17/10/2026. Os arquivos estão em
@@ -47,8 +47,3 @@ cabeçalho e são lidos como texto antes da conversão explícita dos tipos.
   podem aparecer como comerciais.
 - Sucesso é propulsivo: significa que o veículo chegou à órbita, não que a
   carga cumpriu a missão.
-- O OWID conta objetos e não lançamentos; uma única missão pode liberar vários
-  objetos. A vista "Lançamentos × objetos em órbita" cruza as duas séries ano
-  a ano (total mundial do GCAT contra a série "World" do OWID) para mostrar
-  essa diferença, mas as duas contagens nunca são somadas ou misturadas em um
-  mesmo total.

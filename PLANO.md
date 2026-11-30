@@ -81,7 +81,7 @@ Documento técnico: o que o professor pede, o escopo que definimos e como implem
 - Mapa das bases (pontos, área ∝ nº de lançamentos) com clique para filtrar
 - Painel de detalhe com sparklines do ator selecionado
 - Curva de aprendizado também por foguete (Falcon 9 × Soyuz × Longa Marcha)
-- ~~Cruzamento com OWID: nº de objetos em órbita × nº de lançamentos (mostra o efeito das megaconstelações)~~ feito: vista "Lançamentos × objetos em órbita"
+- Cruzamento com OWID: vista implementada em versão anterior e removida do dashboard; o CSV permanece arquivado em `public/data/`.
 
 **Fora de escopo**
 - Lançamentos suborbitais e testes de mísseis (o GCAT tem, nós filtramos)
@@ -108,7 +108,7 @@ Documento técnico: o que o professor pede, o escopo que definimos e como implem
 - `Agency`: chave para `orgs.Code`; pode ter vários operadores (`"SPOG/AVKO"`), usamos o primeiro
 - `LaunchCode`: 1ª letra é o tipo (`O` = orbital) e 2ª o resultado (`S` = sucesso, `F` = falha, `U` = incerto)
 
-**Já implementado** em `src/data/launchesRepository.js`, e validado: as tabelas `launches`, `sites`, `orgs` e `owid_objects`.
+**Já implementado** em `src/data/launchesRepository.js`, e validado: as tabelas `launches`, `sites` e `orgs`. O CSV OWID permanece em `public/data/`, mas não é carregado pelo dashboard atual.
 - Os TSVs têm 2 linhas de cabeçalho; lemos com `skip=2` e os nomes das colunas passados na mão.
 - Joins: só 1 lançamento fica sem base e 4 ficam sem operador.
 - A tabela `launches` já vem pronta para as views: `year`, `jd`, `vehicle`, `org_name`, `actor`, `sector`, `site_name`, `lat`, `lon`, `outcome` e `success_fraction`.
@@ -133,7 +133,7 @@ Números atuais: 7.196 lançamentos orbitais, taxa média de 93,3%. Por ator: UR
 - Juntar URSS e Rússia e agrupar a Europa são escolhas nossas; quem quiser o país original vê no painel de detalhe.
 - A classe do operador (comercial/civil/militar) é a classificação do GCAT. Empresas estatais chinesas e russas podem estar como "comercial".
 - "Sucesso" no GCAT é **propulsivo**: o foguete chegou à órbita, mesmo que a carga tenha falhado depois.
-- Os dados do OWID contam **objetos**, não lançamentos: um lançamento da Starlink coloca dezenas.
+- O CSV arquivado do OWID conta **objetos**, não lançamentos; ele não é usado pelo dashboard atual.
 - Snapshot do GCAT de 17/10/2026.
 
 ---
